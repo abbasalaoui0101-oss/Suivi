@@ -12,9 +12,11 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(160deg,#0f172a,#1e1b4b);color:#e2e8f0;min-height:100vh}
 .wrap{max-width:760px;margin:0 auto;padding:20px 14px 40px}
-header{text-align:center;margin-bottom:18px}
+header{text-align:center;margin-bottom:14px}
 h1{margin:0;font-size:28px}
 header p{margin:4px 0 0;color:#94a3b8}
+.tabs{margin:0 auto 16px;width:max-content}
+.tabs button{padding:8px 22px;font-size:14px}
 .bar{margin-bottom:14px}
 .bar select{width:100%;font-weight:600}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
@@ -58,61 +60,114 @@ input,select,button{font-size:16px;padding:11px;border-radius:10px;border:1px so
 .ed{background:#334155;border:0;padding:4px 10px;font-size:14px}
 .ghost{width:100%;background:transparent}
 .empty{color:#94a3b8}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+label input{width:100%}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:#64748b;margin:10px 0 0}
+.pt{width:100%;border-collapse:collapse;font-size:13px}
+.pt th{color:#94a3b8;font-weight:500;text-align:right;padding:6px 4px}
+.pt td{text-align:right;padding:7px 4px;border-top:1px solid #334155}
+.pt th:first-child,.pt td:first-child{text-align:left}
+.pt tfoot td{font-weight:700;border-top:2px solid #475569}
+details.pm{border-bottom:1px solid #334155}
+details.pm summary{display:flex;justify-content:space-between;padding:12px 4px;cursor:pointer;list-style:none}
+details.pm summary::-webkit-details-marker{display:none}
+.pbody{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 4px 14px}
+.pres{grid-column:1/-1;background:#0f172a;border-radius:10px;padding:8px 12px}
+.pl{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.pl.tot{border-top:1px solid #334155;margin-top:4px;padding-top:8px}
 </style>
 </head>
 <body>
 <div class='wrap'>
   <header><h1>Mes comptes</h1><p>Abbes · Entreprise</p></header>
 
-  <div class='bar'><select id='monthSel'></select></div>
+  <div class='seg tabs' id='tabs'>
+    <button data-v='suivi' class='on'>Suivi</button>
+    <button data-v='plan' id='planTab'>Planning</button>
+  </div>
 
-  <section id='cards' class='grid'></section>
+  <div id='viewSuivi'>
+    <div class='bar'><select id='monthSel'></select></div>
 
-  <section class='card'>
-    <h2 id='formTitle'>Nouvelle opération</h2>
-    <form id='f'>
-      <select id='account'><option>Abbes</option><option>Entreprise</option></select>
-      <select id='type'><option value='revenu'>Revenu</option><option value='depense'>Dépense</option></select>
-      <input type='date' id='date' required>
-      <input type='number' step='0.01' id='amount' placeholder='Montant €' required>
-      <input list='cats' id='cat' placeholder='Catégorie (ex : Loyer, Salaire)' required>
-      <datalist id='cats'></datalist>
-      <input id='label' placeholder='Libellé (facultatif)'>
-      <button type='submit' class='primary' id='submit'>Ajouter</button>
-      <button type='button' id='cancel'>Annuler la modification</button>
-    </form>
-  </section>
+    <section id='cards' class='grid'></section>
 
-  <section class='card'>
-    <div class='head'>
-      <h2 id='evoTitle'>Évolution</h2>
-      <div class='ctrl'>
-        <div class='seg' id='modes'>
-          <button data-c='1' class='on'>Cumulé</button>
-          <button data-c='0' id='perBtn'>Par mois</button>
-        </div>
-        <div class='seg' id='metrics'>
-          <button data-m='revenu' class='on'>Revenus</button>
-          <button data-m='depense'>Dépenses</button>
-          <button data-m='solde'>Solde</button>
+    <section class='card'>
+      <h2 id='formTitle'>Nouvelle opération</h2>
+      <form id='f'>
+        <select id='account'><option>Abbes</option><option>Entreprise</option></select>
+        <select id='type'><option value='revenu'>Revenu</option><option value='depense'>Dépense</option></select>
+        <input type='date' id='date' required>
+        <input type='number' step='0.01' id='amount' placeholder='Montant €' required>
+        <input list='cats' id='cat' placeholder='Catégorie (ex : Loyer, Salaire)' required>
+        <datalist id='cats'></datalist>
+        <input id='label' placeholder='Libellé (facultatif)'>
+        <button type='submit' class='primary' id='submit'>Ajouter</button>
+        <button type='button' id='cancel'>Annuler la modification</button>
+      </form>
+    </section>
+
+    <section class='card'>
+      <div class='head'>
+        <h2 id='evoTitle'>Évolution</h2>
+        <div class='ctrl'>
+          <div class='seg' id='modes'>
+            <button data-c='1' class='on'>Cumulé</button>
+            <button data-c='0' id='perBtn'>Par mois</button>
+          </div>
+          <div class='seg' id='metrics'>
+            <button data-m='revenu' class='on'>Revenus</button>
+            <button data-m='depense'>Dépenses</button>
+            <button data-m='solde'>Solde</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div class='chartbox'><canvas id='chart'></canvas></div>
-  </section>
+      <div class='chartbox'><canvas id='chart'></canvas></div>
+    </section>
 
-  <section class='card'>
-    <div class='head'>
-      <h2 id='detTitle'>Détails</h2>
-      <div class='seg' id='filters'></div>
-    </div>
-    <h4>Revenus</h4>
-    <div id='incomes'></div>
-    <h4>Dépenses par catégorie</h4>
-    <div id='detail'></div>
-  </section>
+    <section class='card'>
+      <div class='head'>
+        <h2 id='detTitle'>Détails</h2>
+        <div class='seg' id='filters'></div>
+      </div>
+      <h4>Revenus</h4>
+      <div id='incomes'></div>
+      <h4>Dépenses par catégorie</h4>
+      <div id='detail'></div>
+    </section>
 
-  <button class='ghost' id='export'>Exporter en CSV</button>
+    <button class='ghost' id='export'>Exporter en CSV</button>
+  </div>
+
+  <div id='viewPlan' style='display:none'>
+    <section class='card'>
+      <h2 id='planTitle'>Hypothèses</h2>
+      <div class='pgrid'>
+        <label>Taux par jour Abbes (€)<input type='number' id='rateA' step='1'></label>
+        <label>Taux par jour Entreprise (€)<input type='number' id='rateE' step='1'></label>
+        <label>Dépenses mensuelles Abbes (€)<input type='number' id='depA' step='1'></label>
+        <label>Dépenses mensuelles Entreprise (€)<input type='number' id='depE' step='1'></label>
+      </div>
+      <p class='hint'>Valeurs d'exemple à remplacer par les tiennes. Les jours travaillés et les dépenses se modifient aussi mois par mois, plus bas.</p>
+    </section>
+
+    <section id='planCards' class='grid'></section>
+
+    <section class='card'>
+      <h2>Épargne par mois</h2>
+      <div id='planTable'></div>
+    </section>
+
+    <section class='card'>
+      <h2>Épargne cumulée</h2>
+      <div class='chartbox'><canvas id='planChart'></canvas></div>
+    </section>
+
+    <section class='card'>
+      <h2>Détail mois par mois</h2>
+      <div id='planMonths'></div>
+    </section>
+  </div>
 </div>
 
 <script>
@@ -121,14 +176,17 @@ const TOTAL_COLOR = '#34d399';
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const FULL = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const Y = new Date().getFullYear();
+const PY = Y + 1;
 const eur = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const eur0 = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const eurShort = v => new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(v) + ' €';
 const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+const sign = v => v >= 0 ? 'pos' : 'neg';
 
 let data = [];
 try { data = JSON.parse(localStorage.getItem('ops') || '[]'); } catch (e) { data = []; }
 data = data.map(o => Object.assign({ account: 'Abbes' }, o));
-let metric = 'revenu', cum = true, filter = 'Tous', selMonth = '', chart, editId = null;
+let metric = 'revenu', cum = true, filter = 'Tous', selMonth = '', chart, planChart, editId = null;
 
 const save = () => localStorage.setItem('ops', JSON.stringify(data));
 const $ = id => document.getElementById(id);
@@ -154,6 +212,66 @@ const gradient = color => ctx => {
   g.addColorStop(0, color + '66');
   g.addColorStop(1, color + '00');
   return g;
+};
+
+// Une courbe (le total est en pointillés, sans dégradé)
+const ds = (label, color, values, radius, isTotal) => ({
+  label: label,
+  data: values,
+  borderColor: color,
+  backgroundColor: isTotal ? color : gradient(color),
+  fill: isTotal ? false : 'origin',
+  borderWidth: 3,
+  borderDash: isTotal ? [8, 5] : [],
+  cubicInterpolationMode: 'monotone',
+  pointRadius: radius,
+  pointHoverRadius: 7,
+  pointBackgroundColor: color,
+  pointBorderColor: '#0f172a',
+  pointBorderWidth: 2
+});
+
+const chartOptions = clickFn => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  onClick: clickFn,
+  interaction: { mode: 'index', intersect: false },
+  animation: { duration: 700, easing: 'easeOutQuart' },
+  plugins: {
+    legend: {
+      position: 'bottom',
+      labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18, color: '#cbd5e1' }
+    },
+    tooltip: {
+      backgroundColor: 'rgba(15,23,42,.95)',
+      borderColor: '#334155',
+      borderWidth: 1,
+      padding: 12,
+      cornerRadius: 10,
+      titleColor: '#e2e8f0',
+      bodyColor: '#cbd5e1',
+      usePointStyle: true,
+      callbacks: { label: c => ' ' + c.dataset.label + ' : ' + eur(c.parsed.y) }
+    }
+  },
+  scales: {
+    x: { grid: { display: false }, border: { display: false } },
+    y: {
+      grid: { color: 'rgba(148,163,184,.12)', drawTicks: false },
+      border: { display: false },
+      ticks: { padding: 8, callback: v => eurShort(v) }
+    }
+  }
+});
+
+// Onglets Suivi / Planning
+$('tabs').onclick = e => {
+  const v = e.target.dataset.v;
+  if (!v) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('viewSuivi').style.display = v === 'suivi' ? '' : 'none';
+  $('viewPlan').style.display = v === 'plan' ? '' : 'none';
+  if (v === 'plan') updatePlan(); else render();
 };
 
 // Sélecteur de mois
@@ -335,75 +453,15 @@ function render() {
   // Une courbe par compte + une courbe Total
   const series = names.map(valuesFor);
   const totalSeries = labels.map((_, i) => series[0][i] === null ? null : series.reduce((s, x) => s + x[i], 0));
-  const datasets = names.map((a, k) => ({
-    label: a,
-    data: series[k],
-    borderColor: COLORS[a],
-    backgroundColor: gradient(COLORS[a]),
-    fill: 'origin',
-    borderWidth: 3,
-    cubicInterpolationMode: 'monotone',
-    pointRadius: radius,
-    pointHoverRadius: 7,
-    pointBackgroundColor: COLORS[a],
-    pointBorderColor: '#0f172a',
-    pointBorderWidth: 2
-  }));
-  datasets.push({
-    label: 'Total',
-    data: totalSeries,
-    borderColor: TOTAL_COLOR,
-    backgroundColor: TOTAL_COLOR,
-    fill: false,
-    borderWidth: 3,
-    borderDash: [8, 5],
-    cubicInterpolationMode: 'monotone',
-    pointRadius: radius,
-    pointHoverRadius: 7,
-    pointBackgroundColor: TOTAL_COLOR,
-    pointBorderColor: '#0f172a',
-    pointBorderWidth: 2
-  });
+  const datasets = names.map((a, k) => ds(a, COLORS[a], series[k], radius, false));
+  datasets.push(ds('Total', TOTAL_COLOR, totalSeries, radius, true));
 
   if (chart) chart.destroy();
   Chart.defaults.color = '#94a3b8';
   chart = new Chart($('chart'), {
     type: 'line',
     data: { labels: labels, datasets: datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      onClick: clickFn,
-      interaction: { mode: 'index', intersect: false },
-      animation: { duration: 700, easing: 'easeOutQuart' },
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 18, color: '#cbd5e1' }
-        },
-        tooltip: {
-          backgroundColor: 'rgba(15,23,42,.95)',
-          borderColor: '#334155',
-          borderWidth: 1,
-          padding: 12,
-          cornerRadius: 10,
-          titleColor: '#e2e8f0',
-          bodyColor: '#cbd5e1',
-          usePointStyle: true,
-          callbacks: {
-            label: c => ' ' + c.dataset.label + ' : ' + eur(c.parsed.y)
-          }
-        }
-      },
-      scales: {
-        x: { grid: { display: false }, border: { display: false } },
-        y: {
-          grid: { color: 'rgba(148,163,184,.12)', drawTicks: false },
-          border: { display: false },
-          ticks: { padding: 8, callback: v => eurShort(v) }
-        }
-      }
-    }
+    options: chartOptions(clickFn)
   });
 
   // Catégories proposées
@@ -434,6 +492,141 @@ function render() {
     return `<div class='cat'><span>${esc(c)}</span><span>${eur(total)}</span></div>` +
       items.map(o => row(o, o.date)).join('');
   }).join('') : "<p class='empty'>Aucune dépense sur cette période.</p>";
+}
+
+/* ---------- Planning prévisionnel ---------- */
+const defPlan = { rateA: 150, rateE: 350, depA: 1800, depE: 600, days: {}, depAm: {}, depEm: {} };
+let plan = Object.assign({}, defPlan);
+try { plan = Object.assign({}, defPlan, JSON.parse(localStorage.getItem('plan') || '{}')); } catch (e) { plan = Object.assign({}, defPlan); }
+['days', 'depAm', 'depEm'].forEach(k => { if (!plan[k]) plan[k] = {}; });
+const savePlan = () => localStorage.setItem('plan', JSON.stringify(plan));
+const pkey = i => PY + '-' + String(i + 1).padStart(2, '0');
+
+// Jours ouvrés (lundi à vendredi) d'un mois
+function weekdays(y, m) {
+  const n = new Date(y, m, 0).getDate();
+  let c = 0;
+  for (let d = 1; d <= n; d++) {
+    const w = new Date(y, m - 1, d).getDay();
+    if (w !== 0 && w !== 6) c++;
+  }
+  return c;
+}
+
+function calcMonth(i) {
+  const k = pkey(i);
+  const days = plan.days[k] !== undefined ? plan.days[k] : weekdays(PY, i + 1);
+  const sa = days * plan.rateA;
+  const se = days * plan.rateE;
+  const da = plan.depAm[k] !== undefined ? plan.depAm[k] : plan.depA;
+  const de = plan.depEm[k] !== undefined ? plan.depEm[k] : plan.depE;
+  return { days: days, sa: sa, se: se, da: da, de: de, ea: sa - da, ee: se - de, et: sa + se - da - de };
+}
+
+['rateA', 'rateE', 'depA', 'depE'].forEach(id => {
+  $(id).value = plan[id];
+  $(id).addEventListener('input', () => {
+    plan[id] = parseFloat($(id).value) || 0;
+    savePlan();
+    updatePlan();
+  });
+});
+
+// Fiches mensuelles (construites une seule fois pour garder le focus en tapant)
+$('planMonths').innerHTML = FULL.map((n, i) => {
+  const k = pkey(i);
+  const v = key => plan[key][k] !== undefined ? plan[key][k] : '';
+  return `<details class='pm'>
+    <summary><span>${n} ${PY}</span><strong id='pt-${i}'></strong></summary>
+    <div class='pbody'>
+      <label>Jours travaillés<input type='number' min='0' max='31' step='0.5' data-k='days' data-i='${i}' value='${v('days')}'></label>
+      <label>Dépenses Abbes (€)<input type='number' step='1' data-k='depAm' data-i='${i}' value='${v('depAm')}'></label>
+      <label>Dépenses Entreprise (€)<input type='number' step='1' data-k='depEm' data-i='${i}' value='${v('depEm')}'></label>
+      <div class='pres' id='pr-${i}'></div>
+    </div>
+  </details>`;
+}).join('');
+
+$('planMonths').addEventListener('input', e => {
+  const t = e.target, k = t.dataset.k;
+  if (!k) return;
+  const key = pkey(parseInt(t.dataset.i, 10));
+  if (t.value === '') delete plan[k][key];
+  else plan[k][key] = parseFloat(t.value) || 0;
+  savePlan();
+  updatePlan();
+});
+
+function updatePlan() {
+  $('planTitle').textContent = 'Hypothèses ' + PY;
+  const rows = FULL.map((_, i) => calcMonth(i));
+
+  // Fiches mensuelles
+  rows.forEach((r, i) => {
+    $('pt-' + i).innerHTML = `<span class='${sign(r.et)}'>${eur0(r.et)}</span>`;
+    $('pr-' + i).innerHTML = `
+      <div class='pl'><span>Salaire Abbes</span><b>${eur0(r.sa)}</b></div>
+      <div class='pl'><span>Salaire Entreprise</span><b>${eur0(r.se)}</b></div>
+      <div class='pl'><span>Épargne Abbes</span><b class='${sign(r.ea)}'>${eur0(r.ea)}</b></div>
+      <div class='pl'><span>Épargne Entreprise</span><b class='${sign(r.ee)}'>${eur0(r.ee)}</b></div>
+      <div class='pl tot'><span>Épargne totale</span><b class='${sign(r.et)}'>${eur0(r.et)}</b></div>`;
+    document.querySelector(`#planMonths input[data-k='days'][data-i='${i}']`).placeholder = weekdays(PY, i + 1);
+    document.querySelector(`#planMonths input[data-k='depAm'][data-i='${i}']`).placeholder = plan.depA;
+    document.querySelector(`#planMonths input[data-k='depEm'][data-i='${i}']`).placeholder = plan.depE;
+  });
+
+  // Totaux de l'année
+  const zero = { days: 0, sa: 0, se: 0, da: 0, de: 0, ea: 0, ee: 0, et: 0 };
+  const t = rows.reduce((s, r) => ({
+    days: s.days + r.days, sa: s.sa + r.sa, se: s.se + r.se, da: s.da + r.da, de: s.de + r.de,
+    ea: s.ea + r.ea, ee: s.ee + r.ee, et: s.et + r.et
+  }), zero);
+  const planCard = (title, big, sub, lines, cls, style) => `<div class='acc ${cls}' style='${style}'>
+    <h3>${title}</h3>
+    <span class='sub'>${sub}</span>
+    <div class='big'>${eur0(big)}</div>
+    <div class='row'>${lines}</div>
+  </div>`;
+  $('planCards').innerHTML =
+    planCard('Épargne totale ' + PY, t.et, t.days + ' jours travaillés',
+      `<span class='pos'>+ ${eur0(t.sa + t.se)}</span><span class='neg'>− ${eur0(t.da + t.de)}</span><span class='sub2'>Moyenne : ${eur0(t.et / 12)} par mois</span>`,
+      'total', '') +
+    planCard('Abbes', t.ea, 'Salaires − dépenses',
+      `<span class='pos'>+ ${eur0(t.sa)}</span><span class='neg'>− ${eur0(t.da)}</span><span class='sub2'>Moyenne : ${eur0(t.ea / 12)} par mois</span>`,
+      '', 'border-top:4px solid ' + COLORS.Abbes) +
+    planCard('Entreprise', t.ee, 'Salaires − dépenses',
+      `<span class='pos'>+ ${eur0(t.se)}</span><span class='neg'>− ${eur0(t.de)}</span><span class='sub2'>Moyenne : ${eur0(t.ee / 12)} par mois</span>`,
+      '', 'border-top:4px solid ' + COLORS.Entreprise);
+
+  // Tableau de l'épargne mois par mois
+  $('planTable').innerHTML = `<table class='pt'>
+    <thead><tr><th>Mois</th><th>Jours</th><th>Abbes</th><th>Entr.</th><th>Total</th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr><td>${MONTHS[i]}</td><td>${r.days}</td>
+      <td class='${sign(r.ea)}'>${eur0(r.ea)}</td><td class='${sign(r.ee)}'>${eur0(r.ee)}</td>
+      <td class='${sign(r.et)}'>${eur0(r.et)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td>${t.days}</td>
+      <td class='${sign(t.ea)}'>${eur0(t.ea)}</td><td class='${sign(t.ee)}'>${eur0(t.ee)}</td>
+      <td class='${sign(t.et)}'>${eur0(t.et)}</td></tr></tfoot>
+  </table>`;
+
+  // Courbe de l'épargne cumulée
+  let ca = 0, ce = 0;
+  const sa = [], se = [], st = [];
+  rows.forEach(r => { ca += r.ea; ce += r.ee; sa.push(ca); se.push(ce); st.push(ca + ce); });
+  if (planChart) planChart.destroy();
+  Chart.defaults.color = '#94a3b8';
+  planChart = new Chart($('planChart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        ds('Abbes', COLORS.Abbes, sa, 4, false),
+        ds('Entreprise', COLORS.Entreprise, se, 4, false),
+        ds('Total', TOTAL_COLOR, st, 4, true)
+      ]
+    },
+    options: chartOptions(undefined)
+  });
 }
 
 render();
