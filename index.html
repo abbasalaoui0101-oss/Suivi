@@ -145,10 +145,12 @@ details.pm summary::-webkit-details-marker{display:none}
       <div class='pgrid'>
         <label>Taux par jour Abbes (€)<input type='number' id='rateA' step='1'></label>
         <label>Taux par jour Entreprise (€)<input type='number' id='rateE' step='1'></label>
+        <label>Jours travaillés dans l'année<input type='number' id='target' step='1' min='0'></label>
+        <label>Jours ouvrés de l'année (hors fériés)<input type='number' id='availTotal' disabled></label>
         <label>Dépenses mensuelles Abbes (€)<input type='number' id='depA' step='1'></label>
         <label>Dépenses mensuelles Entreprise (€)<input type='number' id='depE' step='1'></label>
       </div>
-      <p class='hint'>Valeurs d'exemple à remplacer par les tiennes. Les jours travaillés et les dépenses se modifient aussi mois par mois, plus bas.</p>
+      <p class='hint'>Valeurs d'exemple à remplacer par les tiennes. Les jours fériés sont retirés. Les jours travaillés de l'année sont répartis sur les mois au prorata des jours ouvrés, le reste est en congé. Jours, salaires et dépenses se modifient aussi mois par mois, plus bas.</p>
     </section>
 
     <section id='planCards' class='grid'></section>
@@ -495,10 +497,10 @@ function render() {
 }
 
 /* ---------- Planning prévisionnel ---------- */
-const defPlan = { rateA: 150, rateE: 350, depA: 1800, depE: 600, days: {}, depAm: {}, depEm: {} };
+const defPlan = { rateA: 150, rateE: 350, target: 218, depA: 1800, depE: 600, days: {}, depAm: {}, depEm: {}, saM: {}, seM: {} };
 let plan = Object.assign({}, defPlan);
 try { plan = Object.assign({}, defPlan, JSON.parse(localStorage.getItem('plan') || '{}')); } catch (e) { plan = Object.assign({}, defPlan); }
-['days', 'depAm', 'depEm'].forEach(k => { if (!plan[k]) plan[k] = {}; });
+['days', 'depAm', 'depEm', 'saM', 'seM'].forEach(k => { if (!plan[k]) plan[k] = {}; });
 const savePlan = () => localStorage.setItem('plan', JSON.stringify(plan));
 const pkey = i => PY + '-' + String(i + 1).padStart(2, '0');
 
@@ -513,17 +515,64 @@ function weekdays(y, m) {
   return c;
 }
 
-function calcMonth(i) {
-  const k = pkey(i);
-  const days = plan.days[k] !== undefined ? plan.days[k] : weekdays(PY, i + 1);
-  const sa = days * plan.rateA;
-  const se = days * plan.rateE;
-  const da = plan.depAm[k] !== undefined ? plan.depAm[k] : plan.depA;
-  const de = plan.depEm[k] !== undefined ? plan.depEm[k] : plan.depE;
-  return { days: days, sa: sa, se: se, da: da, de: de, ea: sa - da, ee: se - de, et: sa + se - da - de };
+// Dimanche de Pâques (algorithme de Meeus)
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
 }
 
-['rateA', 'rateE', 'depA', 'depE'].forEach(id => {
+// Les 11 jours fériés français
+function holidays(y) {
+  const e = easter(y);
+  const plus = n => new Date(e.getFullYear(), e.getMonth(), e.getDate() + n);
+  return [
+    new Date(y, 0, 1), plus(1), new Date(y, 4, 1), new Date(y, 4, 8), plus(39), plus(50),
+    new Date(y, 6, 14), new Date(y, 7, 15), new Date(y, 10, 1), new Date(y, 10, 11), new Date(y, 11, 25)
+  ];
+}
+
+// Jours ouvrés d'un mois, fériés retirés
+function availDays(y, m) {
+  const hol = holidays(y).filter(d => d.getMonth() === m - 1 && d.getDay() !== 0 && d.getDay() !== 6).length;
+  return weekdays(y, m) - hol;
+}
+const AV = FULL.map((_, i) => availDays(PY, i + 1));
+const AV_TOTAL = AV.reduce((a, b) => a + b, 0);
+
+// Répartition des jours travaillés de l'année sur les mois, au prorata des jours ouvrés
+function defaultDays() {
+  const target = Math.max(0, Math.min(plan.target, AV_TOTAL));
+  const raw = AV.map(a => a * target / AV_TOTAL);
+  const fl = raw.map(Math.floor);
+  const rest = Math.round(target) - fl.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0]).slice(0, Math.max(0, rest)).forEach(x => { fl[x[1]]++; });
+  return fl;
+}
+
+function calcMonth(i, dd) {
+  const k = pkey(i);
+  const days = plan.days[k] !== undefined ? plan.days[k] : dd[i];
+  const defSa = days * plan.rateA;
+  const defSe = days * plan.rateE;
+  const sa = plan.saM[k] !== undefined ? plan.saM[k] : defSa;
+  const se = plan.seM[k] !== undefined ? plan.seM[k] : defSe;
+  const da = plan.depAm[k] !== undefined ? plan.depAm[k] : plan.depA;
+  const de = plan.depEm[k] !== undefined ? plan.depEm[k] : plan.depE;
+  return {
+    days: days, avail: AV[i], conges: AV[i] - days,
+    defSa: defSa, defSe: defSe, sa: sa, se: se, da: da, de: de,
+    ea: sa - da, ee: se - de, et: sa + se - da - de
+  };
+}
+
+$('availTotal').value = AV_TOTAL;
+['rateA', 'rateE', 'target', 'depA', 'depE'].forEach(id => {
   $(id).value = plan[id];
   $(id).addEventListener('input', () => {
     plan[id] = parseFloat($(id).value) || 0;
@@ -540,6 +589,8 @@ $('planMonths').innerHTML = FULL.map((n, i) => {
     <summary><span>${n} ${PY}</span><strong id='pt-${i}'></strong></summary>
     <div class='pbody'>
       <label>Jours travaillés<input type='number' min='0' max='31' step='0.5' data-k='days' data-i='${i}' value='${v('days')}'></label>
+      <label>Salaire Abbes (€)<input type='number' step='1' data-k='saM' data-i='${i}' value='${v('saM')}'></label>
+      <label>Salaire Entreprise (€)<input type='number' step='1' data-k='seM' data-i='${i}' value='${v('seM')}'></label>
       <label>Dépenses Abbes (€)<input type='number' step='1' data-k='depAm' data-i='${i}' value='${v('depAm')}'></label>
       <label>Dépenses Entreprise (€)<input type='number' step='1' data-k='depEm' data-i='${i}' value='${v('depEm')}'></label>
       <div class='pres' id='pr-${i}'></div>
@@ -559,26 +610,33 @@ $('planMonths').addEventListener('input', e => {
 
 function updatePlan() {
   $('planTitle').textContent = 'Hypothèses ' + PY;
-  const rows = FULL.map((_, i) => calcMonth(i));
+  const dd = defaultDays();
+  const rows = FULL.map((_, i) => calcMonth(i, dd));
 
   // Fiches mensuelles
   rows.forEach((r, i) => {
     $('pt-' + i).innerHTML = `<span class='${sign(r.et)}'>${eur0(r.et)}</span>`;
     $('pr-' + i).innerHTML = `
+      <div class='pl'><span>Jours ouvrés (hors fériés)</span><b>${r.avail}</b></div>
+      <div class='pl'><span>Jours de congé</span><b>${r.conges}</b></div>
       <div class='pl'><span>Salaire Abbes</span><b>${eur0(r.sa)}</b></div>
       <div class='pl'><span>Salaire Entreprise</span><b>${eur0(r.se)}</b></div>
       <div class='pl'><span>Épargne Abbes</span><b class='${sign(r.ea)}'>${eur0(r.ea)}</b></div>
       <div class='pl'><span>Épargne Entreprise</span><b class='${sign(r.ee)}'>${eur0(r.ee)}</b></div>
       <div class='pl tot'><span>Épargne totale</span><b class='${sign(r.et)}'>${eur0(r.et)}</b></div>`;
-    document.querySelector(`#planMonths input[data-k='days'][data-i='${i}']`).placeholder = weekdays(PY, i + 1);
-    document.querySelector(`#planMonths input[data-k='depAm'][data-i='${i}']`).placeholder = plan.depA;
-    document.querySelector(`#planMonths input[data-k='depEm'][data-i='${i}']`).placeholder = plan.depE;
+    const inp = key => document.querySelector(`#planMonths input[data-k='${key}'][data-i='${i}']`);
+    inp('days').placeholder = dd[i];
+    inp('saM').placeholder = Math.round(r.defSa);
+    inp('seM').placeholder = Math.round(r.defSe);
+    inp('depAm').placeholder = plan.depA;
+    inp('depEm').placeholder = plan.depE;
   });
 
   // Totaux de l'année
-  const zero = { days: 0, sa: 0, se: 0, da: 0, de: 0, ea: 0, ee: 0, et: 0 };
+  const zero = { days: 0, avail: 0, conges: 0, sa: 0, se: 0, da: 0, de: 0, ea: 0, ee: 0, et: 0 };
   const t = rows.reduce((s, r) => ({
-    days: s.days + r.days, sa: s.sa + r.sa, se: s.se + r.se, da: s.da + r.da, de: s.de + r.de,
+    days: s.days + r.days, avail: s.avail + r.avail, conges: s.conges + r.conges,
+    sa: s.sa + r.sa, se: s.se + r.se, da: s.da + r.da, de: s.de + r.de,
     ea: s.ea + r.ea, ee: s.ee + r.ee, et: s.et + r.et
   }), zero);
   const planCard = (title, big, sub, lines, cls, style) => `<div class='acc ${cls}' style='${style}'>
@@ -588,7 +646,7 @@ function updatePlan() {
     <div class='row'>${lines}</div>
   </div>`;
   $('planCards').innerHTML =
-    planCard('Épargne totale ' + PY, t.et, t.days + ' jours travaillés',
+    planCard('Épargne totale ' + PY, t.et, t.days + ' jours travaillés · ' + t.conges + ' de congé sur ' + t.avail + ' jours ouvrés',
       `<span class='pos'>+ ${eur0(t.sa + t.se)}</span><span class='neg'>− ${eur0(t.da + t.de)}</span><span class='sub2'>Moyenne : ${eur0(t.et / 12)} par mois</span>`,
       'total', '') +
     planCard('Abbes', t.ea, 'Salaires − dépenses',
